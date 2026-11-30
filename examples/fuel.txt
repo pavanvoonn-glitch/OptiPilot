@@ -1,0 +1,5 @@
+A fuel station must buy at least 75,000 litres of diesel this month. Fuel arrives in whole tanker loads of 5,000 litres each. Delivered prices per litre:
+- StateFuel: 21.49 MXN
+- Gulf Energy: 20.76 MXN
+- Norte Petro: 21.09 MXN
+Regulation requires that at least 60% of all litres bought this month come from StateFuel. If Gulf Energy is used at all, it must deliver at least 2 loads; if Norte Petro is used at all, at least 2 loads. Gulf Energy can deliver at most 6 loads and Norte Petro at most 9 loads this month. Minimize the total cost in MXN.
