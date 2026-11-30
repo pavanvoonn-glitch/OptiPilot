@@ -4,4 +4,4 @@ __pycache__/
 .env
 .venv/
 
-bench/results/
+bench/analysis/*.duckdb

@@ -51,13 +51,14 @@ def load(limit: int | None, families: list[str] | None, problem_set: str = "stan
     return probs
 
 
-def run_one(problem: dict, mode: str, model: str, effort: str) -> dict:
+def run_one(problem: dict, mode: str, model: str, effort: str, problem_set: str = "standard") -> dict:
     conv = Conversation(model=model, effort=effort)
     t0 = time.time()
     res = solve_problem(problem["text"], mode=mode, conv=conv)
     first = res.steps[0].result if res.steps else None
     return {
         "id": problem["id"], "family": problem["family"], "mode": mode,
+        "model": model, "effort": effort, "set": problem_set,
         "truth": problem["optimal_objective"], "objective": res.objective,
         "correct": matches(res.objective, problem["optimal_objective"]),
         "first_try_correct": bool(first and first.optimal
@@ -123,7 +124,7 @@ def main() -> None:
     rows = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool, \
             open(os.path.join(out_dir, "runs.jsonl"), "w") as f:
-        futures = [pool.submit(run_one, p, m, args.model, args.effort) for p, m in jobs]
+        futures = [pool.submit(run_one, p, m, args.model, args.effort, args.problem_set) for p, m in jobs]
         for fut in futures:
             row = fut.result()
             rows.append(row)

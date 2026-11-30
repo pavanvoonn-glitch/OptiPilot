@@ -136,3 +136,28 @@ def test_hard_tier_is_deterministic_and_matches_committed_file():
     with open(path) as f:
         committed = [json.loads(l) for l in f]
     assert [p["optimal_objective"] for p in committed] == [p.optimal_objective for p in a]
+
+
+# ── analysis (hand-made sample rows, not benchmark results) ──────────────────
+
+def _row(id, mode, correct, first, run="r1", model="m", cost=0.01, steps=("generate",)):
+    return {"run": run, "set": "standard", "model": model, "effort": "high", "mode": mode,
+            "id": id, "family": id.split("-")[0], "truth": 1.0, "objective": 1.0 if correct else 2.0,
+            "correct": correct, "first_try_correct": first, "steps": list(steps), "error": None,
+            "input_tokens": 10, "output_tokens": 10, "cost_usd": cost, "seconds": 1.0}
+
+
+def test_analysis_counts_rescues_and_keeps_latest_run():
+    from bench.analyze import LEADERBOARD, RESCUES, build_db
+    rows = [
+        _row("a-1", "single", False, False),
+        _row("a-1", "repair", True, False, steps=("generate", "repair")),   # rescued
+        _row("b-1", "repair", False, True),                                  # broken
+        _row("b-1", "repair", True, True, run="r2"),                         # newer run wins
+    ]
+    con = build_db(rows)
+    lb = {r[3]: r for r in con.execute(LEADERBOARD).fetchall()}
+    assert lb["repair"][4:6] == (2, 2)          # 2 problems, 2 solved (latest b-1 run)
+    assert lb["single"][5] == 0
+    rescued, broken, wrong_first = con.execute(RESCUES).fetchall()[0][3:]
+    assert (rescued, broken, wrong_first) == (1, 0, 1)
