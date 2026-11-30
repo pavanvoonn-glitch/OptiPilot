@@ -61,6 +61,30 @@ reference model that computes the true optimum, and the LLM never sees it.
 A problem is **solved** when the final model is Optimal and its objective matches the
 reference optimum within a relative tolerance of 1e-4.
 
+### Hard tier
+
+The standard tier turned out too easy for the strongest model (see Results), so
+`bench/hard_generators.py` adds 24 problems across 8 families, written as prose, each
+with at least one deliberate trap:
+
+| Family | Trap |
+|---|---|
+| hard_fuel_discount | prices in MXN per m³ vs per litre; an all-units volume discount; an irrelevant "last month 70%" fact |
+| hard_blending | octane is a volume-weighted average, so the quality rule must be linearized |
+| hard_truck_transport | cost is per truck trip, not per pallet (integer trucks); one closed route |
+| hard_part_time_staffing | cyclic 8-hour shifts plus a "part-timers ≤ one third of staff on duty" ratio |
+| hard_single_source_location | each store served by exactly one site; at most two sites open |
+| hard_workforce_planning | hiring, layoffs, overtime and inventory linked across months; a distractor fact |
+| hard_capital_budgeting | unspent year-1 budget carries into year 2, but not the reverse |
+| hard_backorder_lot_sizing | capacity in machine hours, backorder penalties, and an end-of-horizon safety stock |
+
+```bash
+python bench/run_eval.py --set hard
+```
+
+A trap is not guaranteed to change the optimum in every instance, so read the
+per-problem failures, not only the totals.
+
 ### Results
 
 > Not run yet. Run the benchmark (below) and paste `bench/results/<run>/summary.md`

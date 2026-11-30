@@ -122,3 +122,17 @@ def test_api_failure_is_reported_not_raised():
             raise RuntimeError("network down")
     res = solve_problem("p", conv=Failing([]))
     assert res.error == "RuntimeError: network down" and res.final is None
+
+
+# ── hard tier ────────────────────────────────────────────────────────────────
+
+def test_hard_tier_is_deterministic_and_matches_committed_file():
+    import json
+    from bench.hard_generators import HARD_FAMILIES, build_hard
+    a = build_hard()
+    assert len(a) == 3 * len(HARD_FAMILIES)
+    assert [p.optimal_objective for p in a] == [p.optimal_objective for p in build_hard()]
+    path = os.path.join(os.path.dirname(__file__), "..", "bench", "problems_hard.jsonl")
+    with open(path) as f:
+        committed = [json.loads(l) for l in f]
+    assert [p["optimal_objective"] for p in committed] == [p.optimal_objective for p in a]

@@ -9,16 +9,20 @@ from dataclasses import asdict
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bench.generators import build  # noqa: E402
+from bench.hard_generators import build_hard  # noqa: E402
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "problems.jsonl")
+HERE = os.path.dirname(os.path.abspath(__file__))
+SETS = {"problems.jsonl": build, "problems_hard.jsonl": build_hard}
 
 
 def main() -> None:
-    problems = build()
-    with open(OUT, "w") as f:
-        for p in problems:
-            f.write(json.dumps(asdict(p)) + "\n")
-    print(f"wrote {len(problems)} problems to {OUT}")
+    for name, builder in SETS.items():
+        problems = builder()
+        out = os.path.join(HERE, name)
+        with open(out, "w") as f:
+            for p in problems:
+                f.write(json.dumps(asdict(p)) + "\n")
+        print(f"wrote {len(problems)} problems to {out}")
 
 
 if __name__ == "__main__":

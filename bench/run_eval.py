@@ -25,11 +25,14 @@ from optipilot.llm import DEFAULT_MODEL, Conversation  # noqa: E402
 from optipilot.pilot import MODES, solve_problem  # noqa: E402
 from optipilot.sandbox import matches  # noqa: E402
 
-PROBLEMS = os.path.join(ROOT, "bench", "problems.jsonl")
+PROBLEM_SETS = {
+    "standard": os.path.join(ROOT, "bench", "problems.jsonl"),
+    "hard": os.path.join(ROOT, "bench", "problems_hard.jsonl"),
+}
 
 
-def load(limit: int | None, families: list[str] | None) -> list[dict]:
-    with open(PROBLEMS) as f:
+def load(limit: int | None, families: list[str] | None, problem_set: str = "standard") -> list[dict]:
+    with open(PROBLEM_SETS[problem_set]) as f:
         probs = [json.loads(l) for l in f]
     if families:
         probs = [p for p in probs if p["family"] in families]
@@ -67,9 +70,9 @@ def run_one(problem: dict, mode: str, model: str, effort: str) -> dict:
     }
 
 
-def summarize(rows: list[dict], model: str, effort: str) -> str:
+def summarize(rows: list[dict], model: str, effort: str, problem_set: str = "standard") -> str:
     lines = [f"# OptiPilot benchmark results\n",
-             f"Model `{model}`, effort `{effort}`, {len({r['id'] for r in rows})} problems.\n",
+             f"Set `{problem_set}`, model `{model}`, effort `{effort}`, {len({r['id'] for r in rows})} problems.\n",
              "| Mode | Solved | Accuracy | Avg API calls | Cost (USD) |",
              "|---|---|---|---|---|"]
     for mode in MODES:
@@ -102,6 +105,7 @@ def summarize(rows: list[dict], model: str, effort: str) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--set", dest="problem_set", choices=list(PROBLEM_SETS), default="standard")
     ap.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"])
@@ -110,11 +114,11 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
 
-    problems = load(args.limit, args.families)
+    problems = load(args.limit, args.families, args.problem_set)
     jobs = [(p, m) for m in args.modes for p in problems]
-    print(f"{len(problems)} problems x {len(args.modes)} modes = {len(jobs)} runs on {args.model}")
+    print(f"[{args.problem_set}] {len(problems)} problems x {len(args.modes)} modes = {len(jobs)} runs on {args.model}")
 
-    out_dir = os.path.join(ROOT, "bench", "results", time.strftime("%Y%m%d-%H%M%S"))
+    out_dir = os.path.join(ROOT, "bench", "results", f"{time.strftime('%Y%m%d-%H%M%S')}-{args.problem_set}-{args.model}")
     os.makedirs(out_dir)
     rows = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool, \
@@ -128,7 +132,7 @@ def main() -> None:
             mark = "OK " if row["correct"] else "BAD"
             print(f"{mark} {row['mode']:<7} {row['id']:<26} steps={','.join(row['steps'])}")
 
-    summary = summarize(rows, args.model, args.effort)
+    summary = summarize(rows, args.model, args.effort, args.problem_set)
     with open(os.path.join(out_dir, "summary.md"), "w") as f:
         f.write(summary)
     print("\n" + summary + f"\nSaved to {out_dir}")
